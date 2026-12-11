@@ -116,7 +116,20 @@ export function resolveCursorProject(slug: string, platform: NodeJS.Platform = p
 export function readTimestamp(text: string): number {
 	const match = TIMESTAMP_RE.exec(text);
 	if (!match) return 0;
-	return parseTimestamp(match[1].trim());
+	let value = match[1].trim();
+	// Date.parse treats parenthesized offsets as comments and uses the host
+	// timezone. Preserve Cursor's explicit offset before parsing the date.
+	const zone = /\(UTC([^)]*)\)\s*$/i.exec(value);
+	if (zone) {
+		const offset = /^(?:([+-])(\d{1,2})(?::?(\d{2}))?)?$/.exec(zone[1]);
+		if (!offset) return 0;
+		const hours = Number(offset[2] ?? 0);
+		const minutes = Number(offset[3] ?? 0);
+		if (hours > 23 || minutes > 59) return 0;
+		const normalized = `GMT${offset[1] ?? '+'}${String(hours).padStart(2, '0')}${String(minutes).padStart(2, '0')}`;
+		value = value.slice(0, zone.index) + normalized;
+	}
+	return parseTimestamp(value);
 }
 
 /** `<root>/projects/<slug>/agent-transcripts/<uuid>/<uuid>.jsonl` */

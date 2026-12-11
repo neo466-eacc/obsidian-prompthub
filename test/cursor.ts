@@ -111,6 +111,20 @@ function testReadTimestamp(): void {
 	const parsed = readTimestamp(withStamp);
 	check('解析出正确时刻', new Date(parsed).toISOString() === '2026-04-27T02:29:00.000Z', new Date(parsed).toISOString());
 	check('无时间戳返回 0', readTimestamp('<user_query>x</user_query>') === 0);
+	for (const [zone, expected] of [
+		['UTC', '2026-04-27T10:29:00.000Z'],
+		['UTC+08:00', '2026-04-27T02:29:00.000Z'],
+		['UTC+0530', '2026-04-27T04:59:00.000Z'],
+		['UTC-5:30', '2026-04-27T15:59:00.000Z'],
+		['UTC-8', '2026-04-27T18:29:00.000Z'],
+	]) {
+		const actual = readTimestamp(`<timestamp>Monday, Apr 27, 2026, 10:29 AM (${zone})</timestamp>`);
+		check(`显式时区 ${zone}`, actual === Date.parse(expected), String(actual));
+	}
+	for (const zone of ['UTC+24', 'UTC+08:60', 'UTC+', 'UTC+bad']) {
+		check(`拒绝无效时区 ${zone}`, readTimestamp(`<timestamp>Apr 27, 2026, 10:29 AM (${zone})</timestamp>`) === 0);
+	}
+	check('ISO 时间戳保持兼容', readTimestamp('<timestamp>2026-04-27T10:29:00+08:00</timestamp>') === Date.parse('2026-04-27T02:29:00Z'));
 
 	// The prefix must not reach the prompt text or the title.
 	const cleaned = cleanPrompt(withStamp, { redact: true });

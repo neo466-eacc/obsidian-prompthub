@@ -453,7 +453,7 @@ async function main() {
 			db.exec('PRAGMA journal_mode=WAL; PRAGMA wal_autocheckpoint=0');
 			const mainMtime = (await fs.stat(file)).mtimeMs; const adapter = new AntigravityAdapter(); const index = emptyIndex();
 			const settings = { ...DEFAULT_SETTINGS, antigravityRoot: dir };
-			await runSync(index, settings, [adapter]); assert.equal(index.sessions['antigravity:s'].projectPath, '/old-project');
+			await runSync(index, settings, [adapter]); assert.equal(index.sessions['antigravity:s'].projectPath, fileUriToPath('file:///old-project'));
 			db.prepare('UPDATE conversation_summaries SET workspace_uris=?').run('["file:///new-project"]');
 			assert.equal((await fs.stat(file)).mtimeMs, mainMtime);
 			const read = fs.open;
@@ -464,7 +464,7 @@ async function main() {
 			try { await assert.rejects(adapter.prepare(dir), /EACCES/); } finally { fs.open = read; }
 			const result = await runSync(index, settings, [adapter]);
 			assert.equal(result.report.changedFiles, 1); assert.equal(result.report.failures.length, 0);
-			assert.equal(index.sessions['antigravity:s'].projectPath, '/new-project'); assert.equal(index.prompts.length, 1);
+			assert.equal(index.sessions['antigravity:s'].projectPath, fileUriToPath('file:///new-project')); assert.equal(index.prompts.length, 1);
 			assert.equal((await runSync(index, settings, [adapter])).report.changedFiles, 0);
 			assert.deepEqual(adapter.watchDirs(dir), [dir]);
 		} finally { db.close(); }
