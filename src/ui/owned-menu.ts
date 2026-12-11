@@ -4,14 +4,20 @@ import { Menu } from 'obsidian';
 export class OwnedMenu {
 	private current: Menu | null = null;
 
-	create(event?: MouseEvent): Menu {
+	create(): Menu {
 		this.close();
 		// Electron native menu callbacks can outlive the renderer during shutdown.
 		const menu = new Menu().setUseNativeMenu(false);
-		if (event?.view) menu.setParentElement(event.view.document.body);
 		this.current = menu;
 		menu.onHide(() => { if (this.current === menu) this.current = null; });
 		return menu;
+	}
+
+	showAtMouseEvent(event: MouseEvent): void {
+		// setParentElement is a visibility anchor, not a window selector. Body
+		// has no offsetParent, so Obsidian considers it hidden and closes the
+		// menu after 500 ms. Select the document through the positioning API.
+		this.current?.showAtPosition({ x: event.clientX, y: event.clientY }, event.view?.document);
 	}
 
 	close(): void {

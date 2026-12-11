@@ -1,6 +1,7 @@
-import { MarkdownView } from 'obsidian';
+import type { MarkdownView, Workspace } from 'obsidian';
 import * as timers from 'node:timers';
 import { keyboardButton } from './keyboard';
+import { resolveNoteView } from './editor';
 
 import { parseHeadingsFromText, sampleEvenly, type HeadingRow } from '../core/heading-parse';
 
@@ -161,7 +162,7 @@ export class HoverRail {
 	// ------------------------------------------------------------------ data
 
 	private activeView(): MarkdownView | null {
-		return this.plugin.app.workspace.getActiveViewOfType(MarkdownView);
+		return resolveNoteView(this.plugin.app.workspace);
 	}
 
 	private collectHeadings(): HeadingRow[] {
@@ -250,9 +251,9 @@ export class HoverRail {
 	// ------------------------------------------------------------ open / close
 
 	private scheduleOpen(): void {
+		this.cancelClose();
 		if (this.visible) return;
 		if (this.doc?.querySelector('.modal-container')) return;
-		this.cancelClose();
 		if (this.openTimer !== null) return;
 		this.openTimer = timers.setTimeout(() => {
 			this.openTimer = null;
@@ -366,9 +367,7 @@ export class HoverRail {
 /** The slice of the plugin this rail needs - keeps the import graph one-way. */
 interface PromptHubPluginLike {
 	app: {
-		workspace: {
-			getActiveViewOfType(type: typeof MarkdownView): MarkdownView | null;
-		};
+		workspace: Pick<Workspace, 'getActiveViewOfType' | 'getMostRecentLeaf'>;
 		metadataCache: {
 			getFileCache(file: unknown): { headings?: Array<{ heading: string; level: number; position: { start: { line: number } } }> } | null;
 		};

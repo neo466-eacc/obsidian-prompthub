@@ -27,7 +27,7 @@ export function showSessionMenu(
 	host: SessionMenuHost,
 	scope = new OwnedMenu(),
 ): Menu {
-	const menu = scope.create(event);
+	const menu = scope.create();
 	for (const entry of sessionMenuEntries(session)) {
 		if (entry.separator) menu.addSeparator();
 		menu.addItem((item) => item.setTitle(entry.title).setIcon(entry.icon).onClick(async () => {
@@ -41,6 +41,6 @@ export function showSessionMenu(
 			}
 		}));
 	}
-	menu.showAtMouseEvent(event);
+	scope.showAtMouseEvent(event);
 	return menu;
 }

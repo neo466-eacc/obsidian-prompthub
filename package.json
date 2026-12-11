@@ -1,6 +1,6 @@
 {
 	"name": "obsidian-prompthub",
-	"version": "0.10.2",
+	"version": "0.10.3",
 	"description": "Collect and organize user prompts from local AI coding tools in Obsidian.",
 	"main": "main.js",
 	"type": "module",

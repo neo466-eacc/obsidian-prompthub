@@ -12,7 +12,7 @@ import { sessionMenuEntries, showSessionMenu } from '../src/ui/session-menu';
 import { StatusBar } from '../src/ui/status-bar';
 import { HoverRail } from '../src/ui/hover';
 import { setLanguage } from '../src/i18n';
-import { Menu, Notice } from './obsidian-mock';
+import { MarkdownView, Menu, Notice } from './obsidian-mock';
 import type { PlatformId, PromptRecord, SessionRecord } from '../src/types';
 import { PromptHubView, type PromptHubViewHost } from '../src/ui/view';
 
@@ -93,15 +93,31 @@ async function main() {
 		const menu = Menu.last; assert.equal(menu.hidden, false);
 		await view.onClose(); assert.equal(menu.hidden, true);
 	});
-	await test('菜单使用宿主 DOM 并在替换或卸载时关闭，旧回调不清除新菜单', () => {
-		const parent = {}; const scope = new OwnedMenu();
-		const first = scope.create({ view: { document: { body: parent } } } as any);
-		assert.equal((first as any).parent, parent);
+	await test('菜单通过定位 API 选择文档，不将 body 用作可见性锚点；替换和卸载仍关闭', () => {
+		const doc = { body: { isShown: () => false } }; const scope = new OwnedMenu();
+		const first = scope.create();
+		scope.showAtMouseEvent({ clientX: 20, clientY: 30, view: { document: doc } } as any);
+		assert.equal((first as any).parent, undefined);
+		assert.equal((first as any).document, doc);
+		assert.deepEqual((first as any).position, { x: 20, y: 30 });
 		assert.equal((first as any).native, false);
 		const second = scope.create(); assert.equal((first as any).hidden, true);
 		(first as any).hide(); scope.close(); assert.equal((second as any).hidden, true);
 		scope.close(); const third = scope.create(); third.hide(); scope.close();
 		assert.equal((third as any).hidden, true);
+	});
+	await test('平台菜单在侧栏刷新后仍保留，选择 Codex 后正确筛选；键盘事件使用所属窗口', async () => {
+		const { root, view } = treeFixture(); await view.onOpen();
+		const doc = { body: { isShown: () => false } };
+		root.all('ph-chip--select')[0].fire('click', { clientX: 12, clientY: 34, view: { document: doc } });
+		const menu = Menu.last;
+		assert.equal(menu.document, doc); assert.equal(menu.parent, undefined);
+		assert.equal(menu.hidden, false);
+		view.refresh(); assert.equal(menu.hidden, false);
+		await menu.items.find((item) => item.title.startsWith('Codex'))!.callback();
+		assert.equal(root.all('ph-chip-label')[0].options.text, 'Codex');
+		assert.equal((view as any).platform, 'codex');
+		await view.onClose(); assert.equal(menu.hidden, true);
 	});
 
 	await test('最近视图使用原生按钮打开会话，会话菜单支持键盘入口', async () => {
@@ -128,7 +144,7 @@ async function main() {
 		};
 		const one = makeDocument(), two = makeDocument();
 		let view: any = { file: { path: 'one.md' }, containerEl: new ViewElement() }; view.containerEl.ownerDocument = one.doc;
-		const rail = new HoverRail({ app: { workspace: { getActiveViewOfType: () => view }, metadataCache: {
+		const rail = new HoverRail({ app: { workspace: { getActiveViewOfType: () => view, getMostRecentLeaf: () => null }, metadataCache: {
 			getFileCache: () => ({ headings: [{ heading: 'Heading', level: 1, position: { start: { line: 0 } } }] }),
 		} }, settings: { hoverRailSide: 'right', outlineTickLimit: 15 } });
 		rail.mount(); assert.equal(one.doc.body.children.length, 2); assert.equal(one.listeners.size, 1);
@@ -142,10 +158,41 @@ async function main() {
 		const doc: any = { body: new ViewElement(), querySelector: () => null, defaultView: { addEventListener() {}, removeEventListener() {} } };
 		doc.body.ownerDocument = doc; const containerEl = new ViewElement(); containerEl.ownerDocument = doc;
 		const view: any = { file: { path: 'pending.md' }, containerEl, editor: { getValue: () => '' } };
-		const rail = new HoverRail({ app: { workspace: { getActiveViewOfType: () => { reads++; return view; } }, metadataCache: { getFileCache: () => null } },
+		const rail = new HoverRail({ app: { workspace: { getActiveViewOfType: () => { reads++; return view; }, getMostRecentLeaf: () => null }, metadataCache: { getFileCache: () => null } },
 			settings: { hoverRailSide: 'right', outlineTickLimit: 15 } });
 		rail.mount(); rail.unmount(); const before = reads;
 		await new Promise((resolve) => setTimeout(resolve, 400)); assert.equal(reads, before);
+	});
+	await test('Sidebar 获得焦点后大纲仍跟随当前笔记，悬停展开、进入面板保持、点击跳转', async () => {
+		const doc: any = { body: new ViewElement(), querySelector: () => null, defaultView: { addEventListener() {}, removeEventListener() {} } };
+		doc.body.ownerDocument = doc;
+		const containerEl = new ViewElement(); containerEl.ownerDocument = doc;
+		let jumped = -1;
+		const note = Object.assign(new MarkdownView(), { file: { path: 'ordinary-note.md' }, containerEl,
+			editor: { getValue: () => '# First\n\n## Second' }, leaf: { setEphemeralState: ({ line }: any) => { jumped = line; } } });
+		const recent: any = { view: note };
+		let active: any = note;
+		const rail = new HoverRail({ app: { workspace: { getActiveViewOfType: () => active, getMostRecentLeaf: () => recent },
+			metadataCache: { getFileCache: () => null } }, settings: { hoverRailSide: 'right', outlineTickLimit: 15 } });
+		const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+		try {
+			rail.mount();
+			active = null; rail.refresh(); // The PromptHub sidebar now owns focus.
+			const trigger = doc.body.all('ph-outline-trigger')[0];
+			const panel = doc.body.all('ph-outline-panel')[0];
+			assert.equal(trigger.hasClass('is-hidden'), false); assert.equal(doc.body.all('ph-outline-tick').length, 2);
+			trigger.fire('mouseenter'); await pause(170);
+			assert.equal(rail.isOpen, true); assert.equal(panel.hasClass('is-open'), true);
+			assert.equal(doc.body.all('ph-outline-item').length, 2);
+			trigger.fire('mouseleave'); panel.fire('mouseenter'); await pause(330);
+			assert.equal(rail.isOpen, true);
+			doc.body.all('ph-outline-item')[1].fire('click'); assert.equal(jumped, 2);
+			panel.fire('mouseleave'); trigger.fire('mouseenter'); await pause(330);
+			assert.equal(rail.isOpen, true, 'returning to the trigger must cancel a pending close');
+			trigger.fire('mouseleave'); await pause(330); assert.equal(rail.isOpen, false);
+			trigger.fire('mouseenter'); rail.unmount(); await pause(170);
+			assert.equal(rail.isOpen, false); assert.equal(doc.body.children.length, 0);
+		} finally { rail.unmount(); }
 	});
 
 	await test('进度条通过动态 CSS 属性显示比例并在空闲时清空', () => {

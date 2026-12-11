@@ -8,7 +8,7 @@ import { MarkdownView, type Workspace } from 'obsidian';
  * while a sidedock is active. Never fall back to the first Markdown leaf: it
  * can be a hidden tab or a preview whose editMode buffer is no longer displayed.
  */
-export function resolveNoteView(workspace: Workspace): MarkdownView | null {
+export function resolveNoteView(workspace: Pick<Workspace, 'getActiveViewOfType' | 'getMostRecentLeaf'>): MarkdownView | null {
 	const active = workspace.getActiveViewOfType(MarkdownView);
 	if (active) return active.file ? active : null;
 

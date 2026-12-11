@@ -303,7 +303,7 @@ export class PromptHubView extends ItemView {
 	}
 
 	private openPlatformMenu(event: MouseEvent, items: PlatformFilterItem[]): void {
-		const menu = this.platformMenu.create(event);
+		const menu = this.platformMenu.create();
 		for (const item of items) {
 			menu.addItem((entry) => {
 				entry.setTitle(`${item.label}（${item.count}）`);
@@ -311,7 +311,7 @@ export class PromptHubView extends ItemView {
 				entry.onClick(() => this.selectPlatform(item.id));
 			});
 		}
-		menu.showAtMouseEvent(event);
+		this.platformMenu.showAtMouseEvent(event);
 	}
 
 	private renderProject(parent: HTMLElement, group: ProjectGroup): void {

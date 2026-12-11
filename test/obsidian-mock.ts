@@ -46,6 +46,8 @@ export class Menu {
 	static last: Menu;
 	native = true;
 	parent: unknown;
+	position: unknown;
+	document: unknown;
 	hidden = false;
 	private hideCallback: (() => void) | undefined;
 	items: Array<{ title: string; callback: () => Promise<void> }> = [];
@@ -65,6 +67,7 @@ export class Menu {
 		build(item); this.items.push(entry);
 	}
 	showAtMouseEvent() {}
+	showAtPosition(position: unknown, document?: unknown) { this.position = position; this.document = document; return this; }
 }
 export class Modal {
 	constructor(public app: any) {}
