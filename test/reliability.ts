@@ -89,7 +89,16 @@ async function main() {
 			await assert.rejects(walkFiles(dir, () => true, 0), /深度/);
 			await fs.writeFile(path.join(dir, 'file'), 'x');
 			await assert.rejects(walkFiles(path.join(dir, 'file'), () => true));
-			await assert.rejects(exists(path.join(dir, 'file', 'child')));
+			// Windows reports ENOENT for a child of a regular file; POSIX uses
+			// ENOTDIR. Inject errors to verify policy without assuming OS codes.
+			const access = fs.access;
+			try {
+				for (const code of ['ENOTDIR', 'EACCES', 'EIO', 'ENOENT']) {
+					fs.access = async () => { throw Object.assign(new Error(code), { code }); };
+					if (code === 'ENOENT') assert.equal(await exists(path.join(dir, 'missing')), false);
+					else await assert.rejects(exists(path.join(dir, 'missing')), { code });
+				}
+			} finally { fs.access = access; }
 			await assert.rejects(new AntigravityAdapter().listSources(dir));
 			await fs.writeFile(path.join(dir, 'history.jsonl'), '');
 			const claude = new ClaudeCodeAdapter();
