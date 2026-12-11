@@ -1,0 +1,34 @@
+node_modules/
+
+# Build outputs. Both are produced by esbuild; neither belongs in the repo.
+main.js
+parse-worker.js
+dist/
+
+test/dist/
+release/
+data.json
+index.json
+index.json.*
+reference/
+.DS_Store
+*.log
+
+# Agent session data, not project source.
+.workbuddy-ai/
+
+# Local credentials, personal vaults and testing output
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+.npmrc
+.obsidian/
+coverage/
+*.sqlite
+*.sqlite-*
+*.db
+*.db-*
+*.jsonl
+*.jsonl.zst

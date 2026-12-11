@@ -1,0 +1,73 @@
+{
+	"name": "obsidian-prompthub",
+	"version": "0.10.2",
+	"description": "Collect and organize user prompts from local AI coding tools in Obsidian.",
+	"main": "main.js",
+	"type": "module",
+	"scripts": {
+		"dev": "node esbuild.config.mjs",
+		"build": "tsc -noEmit -skipLibCheck && node esbuild.config.mjs production",
+		"typecheck": "tsc -noEmit -skipLibCheck",
+		"package": "node scripts/package.mjs",
+		"test:unit": "npm run test:publication && npm run test:settings && npm run test:docs && npm run test:lint && npm run test:startup && npm run test:regressions && npm run test:editor && npm run test:safety && npm run test:reliability && npm run test:plugin && npm run test:view && npm run test:format && npm run test:outline && npm run test:filter && npm run test:repair && npm run test:phases && npm run test:cursor -- --fixtures-only && npm run test:workbuddy -- --fixtures-only && npm run test:opencode -- --fixtures-only",
+		"test:real": "node scripts/require-local-data-consent.mjs && npm run test:parse && npm run test:integration && npm run test:live && npm run test:asset && npm run test:antigravity && npm run test:cursor && npm run test:workbuddy && npm run test:opencode && npm run test:provider && npm run test:coverage && npm run test:progress && npm run test:perf",
+		"test": "npm run test:unit",
+		"test:parse": "esbuild test/entry.ts --bundle --platform=node --format=cjs --target=node22 --outfile=test/dist/entry.cjs --log-level=warning && node test/dist/entry.cjs",
+		"test:integration": "esbuild test/integration.ts --bundle --platform=node --format=cjs --target=node22 --outfile=test/dist/integration.cjs --log-level=warning && node test/dist/integration.cjs",
+		"test:live": "esbuild test/v020.ts --bundle --platform=node --format=cjs --target=node22 --outfile=test/dist/v020.cjs --log-level=warning && node test/dist/v020.cjs",
+		"test:asset": "esbuild test/asset.ts --bundle --platform=node --format=cjs --target=node22 --outfile=test/dist/asset.cjs --log-level=warning && node test/dist/asset.cjs",
+		"test:format": "esbuild test/format.ts --bundle --platform=node --format=cjs --target=node22 --outfile=test/dist/format.cjs --log-level=warning && node test/dist/format.cjs",
+		"test:antigravity": "esbuild test/antigravity.ts --bundle --platform=node --format=cjs --target=node22 --outfile=test/dist/antigravity.cjs --log-level=warning && node test/dist/antigravity.cjs",
+		"test:provider": "esbuild test/provider.ts --bundle --platform=node --format=cjs --target=node22 --outfile=test/dist/provider.cjs --log-level=warning && node test/dist/provider.cjs",
+		"test:coverage": "esbuild test/coverage.ts --bundle --platform=node --format=cjs --target=node22 --outfile=test/dist/coverage.cjs --log-level=warning && node test/dist/coverage.cjs",
+		"test:progress": "esbuild test/progress.ts --bundle --platform=node --format=cjs --target=node22 --outfile=test/dist/progress.cjs --log-level=warning && node test/dist/progress.cjs",
+		"test:outline": "esbuild test/outline.ts --bundle --platform=node --format=cjs --target=node22 --outfile=test/dist/outline.cjs --log-level=warning && node test/dist/outline.cjs",
+		"test:filter": "esbuild test/filter.ts --bundle --platform=node --format=cjs --target=node22 --outfile=test/dist/filter.cjs --log-level=warning && node test/dist/filter.cjs",
+		"test:repair": "esbuild test/repair.ts --bundle --platform=node --format=cjs --target=node22 --outfile=test/dist/repair.cjs --log-level=warning && node test/dist/repair.cjs",
+		"test:perf": "esbuild test/perf.ts --bundle --platform=node --format=cjs --target=node22 --outfile=test/dist/perf.cjs --log-level=warning && node test/dist/perf.cjs",
+		"test:phases": "esbuild test/phases.ts --bundle --platform=node --format=cjs --target=node22 --outfile=test/dist/phases.cjs --log-level=warning && node test/dist/phases.cjs",
+		"test:package": "node test/package.mjs",
+		"test:editor": "esbuild test/editor.ts --bundle --platform=node --format=cjs --target=node22 --alias:obsidian=./test/obsidian-mock.ts --outfile=test/dist/editor.cjs --log-level=warning && node test/dist/editor.cjs",
+		"test:view": "esbuild test/view.ts --bundle --platform=node --format=cjs --target=node22 --alias:obsidian=./test/obsidian-mock.ts --outfile=test/dist/view.cjs --log-level=warning && node test/dist/view.cjs",
+		"test:plugin": "esbuild test/plugin.ts --bundle --platform=node --format=cjs --target=node22 --alias:obsidian=./test/obsidian-mock.ts --outfile=test/dist/plugin.cjs --log-level=warning && node test/dist/plugin.cjs",
+		"test:reliability": "esbuild test/reliability.ts --bundle --platform=node --format=cjs --target=node22 --outfile=test/dist/reliability.cjs --log-level=warning && node test/dist/reliability.cjs",
+		"test:safety": "esbuild test/safety.ts --bundle --platform=node --format=cjs --target=node22 --outfile=test/dist/safety.cjs --log-level=warning && node test/dist/safety.cjs",
+		"test:startup": "esbuild test/startup.ts --bundle --platform=node --format=cjs --target=node22 --outfile=test/dist/startup.cjs --log-level=warning && node test/dist/startup.cjs",
+		"test:cursor": "esbuild test/cursor.ts --bundle --platform=node --format=cjs --target=node22 --outfile=test/dist/cursor.cjs --log-level=warning && node test/dist/cursor.cjs",
+		"test:workbuddy": "esbuild test/workbuddy.ts --bundle --platform=node --format=cjs --target=node22 --outfile=test/dist/workbuddy.cjs --log-level=warning && node test/dist/workbuddy.cjs",
+		"test:opencode": "esbuild test/opencode.ts --bundle --platform=node --format=cjs --target=node22 --outfile=test/dist/opencode.cjs --log-level=warning && node test/dist/opencode.cjs",
+		"test:regressions": "esbuild test/regressions.ts --bundle --platform=node --format=cjs --target=node22 --alias:obsidian=./test/obsidian-mock.ts --outfile=test/dist/regressions.cjs --log-level=warning && node test/dist/regressions.cjs",
+		"lint": "eslint .",
+		"test:lint": "node test/tooling.mjs",
+		"test:docs": "node test/docs.mjs",
+		"test:settings": "esbuild test/settings.ts --bundle --platform=node --format=cjs --target=node22 --alias:obsidian=./test/obsidian-mock.ts --outfile=test/dist/settings.cjs --log-level=warning && node test/dist/settings.cjs",
+		"review:prepare": "node scripts/prepare-obsidian-review.mjs",
+		"test:publication": "node test/publication.mjs"
+	},
+	"keywords": [
+		"obsidian",
+		"prompts",
+		"codex",
+		"claude-code",
+		"antigravity"
+	],
+	"license": "MIT",
+	"dependencies": {
+		"fzstd": "^0.1.1"
+	},
+	"devDependencies": {
+		"@types/node": "^22.15.17",
+		"esbuild": "0.25.5",
+		"eslint": "9.39.5",
+		"eslint-plugin-obsidianmd": "0.6.0",
+		"obsidian": "latest",
+		"typescript": "^5.8.3",
+		"typescript-eslint": "8.75.0"
+	},
+	"overrides": {
+		"eslint-plugin-n": {
+			"minimatch": "11.0.12"
+		}
+	},
+	"author": "Neo"
+}
