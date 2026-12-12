@@ -41,3 +41,28 @@ assert.ok(en.includes('maintainer reports Windows testing'));
 assert.ok(en.includes('1.7.7 and 1.15.1'));
 assert.ok(en.includes('Linux and Intel Mac have not'));
 console.log('PASS platform coverage distinguishes host results, user reports and untested systems');
+
+const supportText = '如果您觉得这个插件对您的学习有所帮助，欢迎请作者喝杯咖啡！';
+for (const name of ['README.md', 'README.en.md', 'README.zh-CN.md']) {
+ const text = readFileSync(path.join(root, name), 'utf8');
+ for (const image of ['platform-filter.png', 'heading-outline.png']) {
+  assert.ok(text.includes(`](pics/${image})`), `${name}: missing feature screenshot ${image}`);
+ }
+ assert.ok(text.includes(supportText), `${name}: preserve the author's exact support text`);
+ assert.match(text, /<img src="pics\/IMG_3614\.JPG" alt="[^"]+" width="280">/);
+ for (const [, target] of text.matchAll(/<img\b[^>]*\bsrc="([^"]+)"/g)) {
+  assert.ok(existsSync(path.resolve(root, target)), `${name}: missing image ${target}`);
+ }
+}
+for (const name of ['platform-filter.png', 'heading-outline.png']) {
+ const image = readFileSync(path.join(root, 'pics', name));
+ assert.equal(image.subarray(0, 8).toString('hex'), '89504e470d0a1a0a');
+ assert.equal(image.readUInt32BE(16), 1200);
+ assert.equal(image.readUInt32BE(20), 800);
+ assert.ok(!image.includes(Buffer.from('eXIf')) && !image.includes(Buffer.from('tEXt')));
+ assert.ok(image.length < 5 * 1024 * 1024);
+}
+const qr = readFileSync(path.join(root, 'pics/IMG_3614.JPG'));
+assert.equal(qr.subarray(0, 2).toString('hex'), 'ffd8');
+assert.ok(!qr.includes(Buffer.from('Exif\0\0')));
+console.log('PASS screenshots, support text, image links, dimensions and stripped metadata');

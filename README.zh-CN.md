@@ -4,6 +4,18 @@
 
 [English documentation](README.md) · [隐私说明](PRIVACY.md) · [参与开发](CONTRIBUTING.md) · [MIT 许可证](LICENSE)
 
+## 功能截图
+
+在侧边栏按 AI 工具筛选已收录的指令。
+
+![PromptHub 侧边栏平台筛选](pics/platform-filter.png)
+
+鼠标移到标题指示线，即可展开当前笔记的大纲。
+
+![PromptHub 标题悬浮大纲](pics/heading-outline.png)
+
+截图已裁剪并遮盖本机路径、会话标识及无关项目名称。
+
 ## 功能
 
 - 支持 Codex、Claude Code、Antigravity、Cursor、WorkBuddy 和 opencode。
@@ -102,3 +114,13 @@ PowerShell 先设置 `$env:PROMPTHUB_TEST_REAL_DATA='1'`。需要读取已有 Pr
 ## 许可证
 
 MIT，Copyright © 2026 Neo。第三方许可证见 [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md)，相应声明也保留在发布 JavaScript 中。
+
+## 支持作者
+
+如果您觉得这个插件对您的学习有所帮助，欢迎请作者喝杯咖啡！
+
+PromptHub 免费使用，赞赏完全自愿，不影响任何功能。
+
+<p align="center">
+  <img src="pics/IMG_3614.JPG" alt="微信赞赏码" width="280">
+</p>
