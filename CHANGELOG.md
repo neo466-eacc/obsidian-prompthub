@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.10.4 — 2027-01-01
+
+- Fit generated prompt headings to the actual pane width in reading view and Live Preview, replacing fixed character truncation.
+- Keep the complete cleaned heading in Markdown and expose it on hover; preserve normal wrapping for the active editor line and source mode.
+- Use the layout heading → italic date → verbatim code block. Keep ordinary notes and prompt bodies unchanged.
+- Add Unicode, migration, generated-note styling, tooltip, and isolated Obsidian UI regression coverage.
+- Run Sync once after upgrading to update existing generated notes.
+
 ## 0.10.2 — prepared release
 
 - Collect prompts from six local AI coding tools and retain them when source sessions disappear.

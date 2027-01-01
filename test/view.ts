@@ -15,6 +15,7 @@ import { setLanguage } from '../src/i18n';
 import { MarkdownView, Menu, Notice } from './obsidian-mock';
 import type { PlatformId, PromptRecord, SessionRecord } from '../src/types';
 import { PromptHubView, type PromptHubViewHost } from '../src/ui/view';
+import { installNoteHeadings, showNoteHeadingTooltip } from '../src/ui/note-headings';
 
 /** Small element fixture runs the real tree renderer and its click/input handlers. */
 class ViewElement {
@@ -87,6 +88,32 @@ function add(platform: PlatformId, id: string, projectPath: string, ended: numbe
 let passed = 0;
 async function test(name: string, run: () => void | Promise<void>) { await run(); passed++; console.log(`PASS ${name}`); }
 async function main() {
+	await test('生成笔记悬停显示完整标题，兼容嵌套元素和跨窗口节点', () => {
+		const text = '1. 中英文 mixed heading 😀 '.repeat(10);
+		const heading = { textContent: text, title: '', matches: () => true };
+		const target = { nodeType: 1, closest: () => heading };
+		showNoteHeadingTooltip({ targetNode: target } as any);
+		assert.equal(heading.title, text);
+		heading.title = ''; heading.matches = () => false; heading.textContent = `## ${text}`;
+		showNoteHeadingTooltip({ targetNode: { nodeType: 3, parentElement: target } } as any);
+		assert.equal(heading.title, text);
+		showNoteHeadingTooltip({ targetNode: null } as any);
+		showNoteHeadingTooltip({ targetNode: { nodeType: 1, closest: () => null } } as any);
+	});
+	await test('主窗口与已有、新建 popout 分别注册，重复文档不重复监听', () => {
+		const main = {}, existing = {}, opened = {}; const registrations: unknown[] = [];
+		let openWindow: any; let managed = 0;
+		installNoteHeadings({
+			app: { workspace: { containerEl: { ownerDocument: main },
+				iterateAllLeaves(callback: any) { for (const doc of [main, main, existing]) callback({ view: { containerEl: { ownerDocument: doc } } }); },
+				on(name: string, callback: unknown) { assert.equal(name, 'window-open'); openWindow = callback; return 'event-ref'; } } },
+			registerDomEvent(doc: unknown, name: string, callback: unknown) {
+				assert.equal(name, 'mouseover'); assert.equal(callback, showNoteHeadingTooltip); registrations.push(doc);
+			}, registerEvent(ref: unknown) { assert.equal(ref, 'event-ref'); managed++; },
+		} as any);
+		openWindow({ doc: opened }); openWindow({ doc: opened });
+		assert.deepEqual(registrations, [main, existing, opened]); assert.equal(managed, 1);
+	});
 	await test('关闭侧边栏会关闭平台筛选菜单', async () => {
 		const { view } = treeFixture();
 		(view as any).openPlatformMenu({} as MouseEvent, [{ id: 'all', label: '全部', count: 1 }]);

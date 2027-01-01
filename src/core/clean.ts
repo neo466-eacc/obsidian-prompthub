@@ -223,6 +223,24 @@ function stripInlineMarkup(input: string): string {
 }
 
 /**
+ * Collapse long absolute paths to their basename so a heading stays readable.
+ *
+ * Only the heading is shortened - the body always keeps the full path. A path
+ * is only touched when it is absolute, deep enough to be noise (at least two
+ * separators) and long enough that it would otherwise crowd out the
+ * instruction.
+ */
+const ABSOLUTE_PATH = /(^|[\s“”"'‘’(（[【：，、])((?:~\/|\/|[A-Za-z]:[\\/])[^\s，。；：、！？,;)\]）】》」』”’"'`]+)/g;
+
+function shortenPaths(line: string): string {
+	return line.replace(ABSOLUTE_PATH, (whole, lead: string, token: string) => {
+		const parts = token.split(/[\\/]+/).filter(Boolean);
+		if (parts.length < 3 || token.length <= 16) return whole;
+		return `${lead}${parts[parts.length - 1]}`;
+	});
+}
+
+/**
  * Heading text for one prompt. This is what Obsidian's outline pane renders,
  * so it must read as the instruction itself - a timestamp there is useless
  * because every entry looks identical.
@@ -230,7 +248,7 @@ function stripInlineMarkup(input: string): string {
  * Unlike deriveTitle this never returns a placeholder: an empty string lets the
  * caller fall back to an ordinal ("指令 3"), which is more honest than "Untitled".
  */
-export function promptHeading(text: string, max = 60): string {
+export function promptHeading(text: string, max = Infinity): string {
 	for (const raw of text.split('\n')) {
 		const line = raw.trim();
 		if (!line) continue;
@@ -238,11 +256,13 @@ export function promptHeading(text: string, max = 60): string {
 		// meaningless as a heading, the first line inside it is not.
 		if (/^(`{3,}|~{3,})/.test(line)) continue;
 
-		const stripped = stripInlineMarkup(
-			line
-				// leading block markers: heading, quote, bullet, ordered item, table cell
-				.replace(/^(?:#{1,6}\s*|>\s*|[-*+]\s+|\d+[.)]\s+|\|\s*)+/, '')
-				.trim(),
+		const stripped = shortenPaths(
+			stripInlineMarkup(
+				line
+					// leading block markers: heading, quote, bullet, ordered item, table cell
+					.replace(/^(?:#{1,6}\s*|>\s*|[-*+]\s+|\d+[.)]\s+|\|\s*)+/, '')
+					.trim(),
+			),
 		)
 			// a trailing "#" would be read as a closed ATX heading
 			.replace(/\s*#+\s*$/, '')
@@ -250,7 +270,8 @@ export function promptHeading(text: string, max = 60): string {
 			.trim();
 
 		if (!stripped) continue;
-		return stripped.length > max ? `${stripped.slice(0, max).trimEnd()}…` : stripped;
+		const characters = Array.from(stripped);
+		return characters.length > max ? `${characters.slice(0, max).join('').trimEnd()}…` : stripped;
 	}
 	return '';
 }

@@ -98,11 +98,27 @@ function testHeading(): void {
 	const keep = '2*3*4 和 api_key_name 都别动';
 	check('保留 * 与下划线', promptHeading(keep) === keep, JSON.stringify(promptHeading(keep)));
 
-	const long = promptHeading('一'.repeat(120));
-	check('超长截断', long.endsWith('…') && long.length === 61, `len=${long.length}`);
+	check('默认保留完整长标题，由视图按宽度省略', promptHeading('一'.repeat(120)) === '一'.repeat(120));
+	const mixed = '中文 English mixed title 😀 '.repeat(12);
+	check('中英文混排标题不再按固定字数截断', promptHeading(mixed) === mixed.trim());
+	const long = promptHeading('一'.repeat(120), 24);
+	check('超长截断到 24 字', long.endsWith('…') && long.length === 25, `len=${long.length}`);
+	check('恰好 24 字不加省略号', promptHeading('一'.repeat(24)) === '一'.repeat(24));
+	check('显式截断不破坏 emoji', promptHeading(`${'一'.repeat(23)}😀后续`, 24) === `${'一'.repeat(23)}😀…`);
+	check('24 个 emoji 不提前截断', promptHeading('😀'.repeat(24)) === '😀'.repeat(24));
 
 	// A heading must never smuggle block syntax back into the document.
 	check('不含标题符号', !promptHeading('#### 四级标题').includes('#'));
+
+	// Long absolute paths are collapsed to their basename in the heading only.
+	const posixPath = '阅读 /workspace/project/docs/REFERENCE_PLAN.md，了解后续工作内容。';
+	check('标题里长路径收敛为文件名', promptHeading(posixPath, 60) === '阅读 REFERENCE_PLAN.md，了解后续工作内容。', promptHeading(posixPath, 60));
+	check('长路径收敛后默认保留完整标签', promptHeading(posixPath) === '阅读 REFERENCE_PLAN.md，了解后续工作内容。');
+	const winPath = '参考 /Users/example，生成到“F:\\opt\\REFERENCE_REVIEW”目录下';
+	check('标题里 Windows 路径收敛', promptHeading(winPath, 60) === '参考 /Users/example，生成到“REFERENCE_REVIEW”目录下', promptHeading(winPath, 60));
+	check('短路径与相对路径不动', promptHeading('看 /tmp 和 src/core/markdown.ts', 60) === '看 /tmp 和 src/core/markdown.ts');
+	check('方括号内的绝对路径也可收敛', promptHeading('参考 [/tmp/project/docs/specification.md]', 60) === '参考 [specification.md]');
+	check('URL 不被当作路径', promptHeading('打开 https://example.com/a/b/c 看看', 60) === '打开 https://example.com/a/b/c 看看');
 }
 
 function makePrompt(seq: number, text: string, createdAt: number): PromptRecord {
@@ -154,6 +170,8 @@ async function testNoteFormat(): Promise<void> {
 	const notePath = index.mirror[key];
 	const content = await adapter.read(notePath);
 	const found = headings(content);
+	const properties = loadYaml(content.split('\n---\n')[0].slice(4)) as Record<string, unknown>;
+	check('生成笔记通过专用 cssclasses 限定单行样式', JSON.stringify(properties.cssclasses) === '["prompthub-note"]');
 
 	// The note title lives in the filename (Obsidian renders it as the inline
 	// title); an H1 carrying the same text as `## 1.` right below it was the
@@ -174,6 +192,27 @@ async function testNoteFormat(): Promise<void> {
 	check('多行正文完整', content.includes('第二行细节'));
 	check('代码块完整', content.includes('const a = 1'));
 	check('正文内的标题未逃逸', content.includes('```ts\n## 这不是标题') || content.includes('## 这不是标题\n```ts'));
+
+	// Layout: heading (short label), italic date, same-text code fence.
+	const section1 = content.split('## 2.')[0];
+	check('指令包在代码块里', section1.includes('```text\n帮我重构 sync.ts 的游标逻辑\n第二行细节\n```'), section1);
+	check('短指令也保留同文代码块', content.includes('```text\n继续\n```'));
+	check('日期紧跟标题', /\*2026-\d{2}-\d{2} \d{2}:\d{2}\*\n\n```/.test(content));
+	const date = new Date(startedAt);
+	const localDate = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')} ${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`;
+	check('标题、斜体日期、同文代码块严格按顺序排列', content.includes(`## 1. 帮我重构 sync.ts 的游标逻辑\n\n*${localDate}*\n\n\`\`\`\`text\n${index.prompts[0].text}\n\`\`\`\`\n`));
+
+	// Existing tracked notes upgrade in place without changing source prompts.
+	const originalPrompts = JSON.stringify(index.prompts);
+	await adapter.write(notePath, '## 1. 旧格式\n\n```text\n旧正文\n```\n\n*旧日期*\n');
+	const upgraded = await writeMirror(adapter, index, { ...DEFAULT_SETTINGS, outputFolder: 'PromptHub' });
+	check('已有笔记原位更新为新版排版', upgraded.written === 1 && index.mirror[key] === notePath && await adapter.read(notePath) === content);
+	check('重新排版不改变索引中的原始提示词', JSON.stringify(index.prompts) === originalPrompts);
+	const longPrompt = '请 review this implementation 并保留中文 English 和 emoji 😀 的完整标题，不再按二十四字截断';
+	index.prompts = [makePrompt(1, longPrompt, startedAt)];
+	await writeMirror(adapter, index, { ...DEFAULT_SETTINGS, outputFolder: 'PromptHub' });
+	const fullHeading = await adapter.read(notePath);
+	check('Markdown 中保留完整长标题及同文代码块', headings(fullHeading)[0] === `## 1. ${longPrompt}` && fullHeading.includes(`\`\`\`text\n${longPrompt}\n\`\`\``));
 
 	// Fences longer than twelve characters must remain literal asset text.
 	for (const length of [12, 13, 128]) {

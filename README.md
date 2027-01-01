@@ -16,6 +16,10 @@ Hover over the heading rail to browse the current note's outline.
 
 The screenshots have been cropped and redacted to protect local paths, session identifiers and unrelated project names.
 
+## 0.10.4: responsive prompt headings
+
+Generated notes use a heading, an italic date, and the original prompt in a code block. Markdown retains the full cleaned heading instead of a fixed character limit. Reading view and Live Preview fit each heading to one line at the actual pane width, with an ellipsis only when needed; hover to see the full label. The active heading line and source mode wrap normally for editing. Ordinary notes and prompt code blocks are unchanged. After updating, run Sync once to refresh existing generated notes and add their scoped style marker.
+
 ## Features
 
 - Collect user prompts from Codex, Claude Code, Antigravity, Cursor, WorkBuddy and opencode.

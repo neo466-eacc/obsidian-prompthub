@@ -90,6 +90,7 @@ function renderSession(session: SessionRecord, prompts: PromptRecord[], aliases:
 
 	lines.push('---');
 	lines.push('prompthub: true');
+	lines.push('cssclasses: [prompthub-note]');
 	lines.push(`platform: ${yamlString(session.platform)}`);
 	lines.push(`platform_label: ${yamlString(PLATFORM_LABEL[session.platform] ?? session.platform)}`);
 	// Raw provider key, not the alias: the key is stable, the alias is user
@@ -144,17 +145,16 @@ function renderSession(session: SessionRecord, prompts: PromptRecord[], aliases:
 	lines.push('');
 
 	prompts.forEach((prompt, index) => {
-		// The heading is the only thing Obsidian's outline shows, so it carries
-		// the instruction itself. The exact text always follows in a fence:
-		// the heading is a label, the fence is the asset.
+		// Preserve the full cleaned heading. The note's scoped CSS fits it to
+		// one visible line without guessing character widths or losing text.
 		const heading = promptHeading(prompt.text);
 		lines.push(`## ${index + 1}. ${heading || `指令 ${index + 1}`}`);
+		lines.push('');
+		lines.push(`*${timeStamp(prompt.createdAt)}*`);
 		lines.push('');
 		lines.push(`${fence}text`);
 		lines.push(prompt.text);
 		lines.push(fence);
-		lines.push('');
-		lines.push(`*${timeStamp(prompt.createdAt)}*`);
 		lines.push('');
 	});
 

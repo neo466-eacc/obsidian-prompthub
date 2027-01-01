@@ -1,6 +1,16 @@
 /* PromptHub - sidebar styles
    All colours come from Obsidian theme variables so light/dark both work. */
 
+/* Fit generated prompt headings to the actual pane/font width. The Markdown
+   retains the full label. Active editor lines wrap normally for safe editing;
+   source mode, other heading levels and ordinary notes keep Obsidian defaults. */
+.markdown-preview-view.prompthub-note h2,
+.markdown-source-view.mod-cm6.is-live-preview.prompthub-note .cm-line.HyperMD-header-2:not(.cm-active) {
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
 .view-content.prompthub-root {
 	padding: 0;
 	display: flex;

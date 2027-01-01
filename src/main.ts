@@ -28,6 +28,7 @@ import {
 } from './types';
 import { insertIntoCurrentNote } from './ui/editor';
 import { HoverRail } from './ui/hover';
+import { installNoteHeadings } from './ui/note-headings';
 import { StatusBar } from './ui/status-bar';
 import { showSessionMenu } from './ui/session-menu';
 import { OwnedMenu } from './ui/owned-menu';
@@ -165,6 +166,7 @@ export default class PromptHubPlugin extends Plugin {
 		}
 
 		this.registerView(VIEW_TYPE_PROMPTHUB, (leaf: WorkspaceLeaf) => new PromptHubView(leaf, this));
+		installNoteHeadings(this);
 
 		this.addRibbonIcon('message-square-quote', '打开 PromptHub', () => void this.activateView());
 
